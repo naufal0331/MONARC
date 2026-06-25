@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shadow Monarch: Stickman Igris & Beru Update</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #030305;
+            color: #e1e1e6;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            height: 100%;
+            max-height: 500px;
+            border: 2px solid #111122;
+            border-radius: 12px;
+            box-shadow: 0 0 50px rgba(148, 51, 255, 0.25);
+            background: #06060a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .level-badge {
+            background: linear-gradient(135deg, #1f1fff, #9433ff);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px rgba(148, 51, 255, 0.4);
+            border: 1px solid #b84dff;
+            width: fit-content;
+        }
+
+        .bar-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            background: rgba(6, 6, 10, 0.85);
+            padding: 4px 8px;
+            border-radius: 5px;
+            border: 1px solid #1f1f33;
+        }
+
+        .bar-label { width: 30px; color: #a5a5b4; }
+
+        .bar-bg {
+            width: 180px;
+            height: 9px;
+            background: #11111a;
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid #222235;
+        }
+
+        .bar-fill { height: 100%; width: 100%; transition: width 0.1s ease; }
+        #hpFill { background: linear-gradient(to right, #ff2a2a, #ff6b6b); box-shadow: 0 0 10px rgba(255,42,42,0.6); }
+        #mpFill { background: linear-gradient(to right, #00bfff, #0055ff); box-shadow: 0 0 10px rgba(0,191,255,0.6); }
+        #expFill { background: linear-gradient(to right, #00ffaa, #00ff55); box-shadow: 0 0 10px rgba(0,255,170,0.6); }
+
+        .shadow-count {
+            font-size: 11px; 
+            color: #b84dff; 
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(184,77,255,0.5);
+            background: rgba(20, 10, 35, 0.5);
+            padding: 4px 8px;
+            border-radius: 4px;
+            width: fit-content;
+            border: 1px solid rgba(184,77,255,0.2);
+        }
+
+        #bossHud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 350px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            z-index: 10;
+        }
+        #bossName { font-size: 11px; font-weight: bold; color: #ff3333; text-shadow: 0 0 8px #ff0000; letter-spacing: 1px; text-transform: uppercase; }
+        .boss-bar-bg { width: 100%; height: 12px; background: #110505; border: 1px solid #ff3333; border-radius: 4px; overflow: hidden; box-shadow: 0 0 15px rgba(255,0,0,0.3); }
+        #bossHpFill { height: 100%; width: 100%; background: linear-gradient(to right, #800000, #ff0000, #ff6666); }
+
+        #itemNotification {
+            position: absolute;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 5, 20, 0.9);
+            border: 1px solid #00f0ff;
+            box-shadow: 0 0 20px #9433ff;
+            color: #ffffff;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            display: none;
+            z-index: 20;
+            pointer-events: none;
+            animation: popUp 0.3s ease-out;
+        }
+
+        @keyframes popUp { 0% { transform: translateX(-50%) scale(0.7); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: none;
+            justify-content: space-between;
+            padding: 0 25px;
+            z-index: 15;
+        }
+
+        .d-pad, .action-buttons { display: flex; gap: 12px; align-items: flex-end; }
+
+        .v-btn {
+            width: 54px;
+            height: 54px;
+            background: rgba(10, 10, 18, 0.8);
+            border: 2px solid #333352;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .v-btn:active { background: rgba(148, 51, 255, 0.4); border-color: #00f0ff; box-shadow: 0 0 15px #9433ff; }
+        #btnArise { background: rgba(148, 51, 255, 0.25); border-color: #9433ff; color: #e4c5ff; font-size: 9px; }
+        .skill-btn { background: rgba(0, 150, 255, 0.15); border-color: #00bfff; font-size: 9px; color: #8ce1ff; }
+
+        .active-flash { animation: flashNeon 0.8s infinite alternate; }
+        @keyframes flashNeon { 0% { box-shadow: 0 0 5px #9433ff; border-color: #9433ff; } 100% { box-shadow: 0 0 25px #00f0ff; border-color: #00f0ff; } }
+
+        @media (pointer: coarse) { .mobile-controls { display: flex; } }
+    </style>
+</head>
+<body>
+
+    <div id="gameContainer">
+        <div class="hud">
+            <div class="level-badge">LV. <span id="txtLevel">1</span> SHADOW MONARCH</div>
+            <div class="bar-container">
+                <span class="bar-label">HP</span>
+                <div class="bar-bg"><div id="hpFill" class="bar-fill"></div></div>
+            </div>
+            <div class="bar-container">
+                <span class="bar-label">MP</span>
+                <div class="bar-bg"><div id="mpFill" class="bar-fill"></div></div>
+            </div>
+            <div class="bar-container">
+                <span class="bar-label">EXP</span>
+                <div class="bar-bg"><div id="expFill" class="bar-fill"></div></div>
+            </div>
+            <div class="shadow-count">
+                SHADOW ARMY: <span id="txtShadows">0</span> / <span id="txtMaxShadows">7</span>
+            </div>
+        </div>
+
+        <div id="bossHud">
+            <div id="bossName">BOSS DEFILED ORC CHIEFTAIN</div>
+            <div class="boss-bar-bg"><div id="bossHpFill"></div></div>
+        </div>
+
+        <div id="itemNotification">Mendapatkan Item!</div>
+
+        <canvas id="gameCanvas" width="1000" height="500"></canvas>
+
+        <div class="mobile-controls">
+            <div class="d-pad">
+                <div class="v-btn" id="btnLeft">←</div>
+                <div class="v-btn" id="btnRight">→</div>
+            </div>
+            <div class="action-buttons">
+                <div class="v-btn skill-btn" id="btnSkl1">DAGGER<br>(K)</div>
+                <div class="v-btn skill-btn" id="btnSkl2">SPEED<br>(L)</div>
+                <div class="v-btn" id="btnArise">ARISE</div>
+                <div class="v-btn" id="btnAttack">ATK(J)</div>
+                <div class="v-btn" id="btnJump">↑</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const keys = {};
+    let player, monsters, shadows, particles, items, chests, thrownDaggers;
+    let spawnTimer = 0;
+    let globalTime = 0;
+    let activeBoss = null;
+
+    let bgOffsetFar = 0;   
+    let bgOffsetMid = 0;   
+    let bgOffsetClose = 0; 
+
+    const MONSTER_TYPES = {
+        GOBLIN: { type: 'goblin', width: 26, height: 44, speed: 2.3, hp: 30, color: '#3d633d' },
+        ORC: { type: 'orc', width: 40, height: 62, speed: 1.5, hp: 65, color: '#8a4f3e' },
+        GOLEM: { type: 'golem', width: 55, height: 80, speed: 0.8, hp: 140, color: '#424952' }
+    };
+
+    const LOOT_POOL = [
+        { name: "⚔️ Kasaka's Venom Fang", type: "weapon", buff: "damage", val: 8, color: "#00ffcc" },
+        { name: "⚔️ Knight Killer Sword", type: "weapon", buff: "damage", val: 12, color: "#e6e6e6" },
+        { name: "⚔️ Demon King's Dagger", type: "weapon", buff: "range", val: 15, color: "#ff00ff" },
+        { name: "⚔️ Monarch's Greatsword", type: "weapon", buff: "damage", val: 25, color: "#9433ff" },
+        { name: "💍 Shadow Ring of Mana", type: "accessory", buff: "maxMp", val: 30, color: "#00bfff" },
+        { name: "💍 Necklace of the Monarch", type: "accessory", buff: "maxHp", val: 50, color: "#ffcc00" }
+    ];
+
+    function showNotification(text) {
+        let el = document.getElementById('itemNotification');
+        el.innerText = text; el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 2500);
+    }
+
+    function initGame() {
+        player = {
+            x: 500, y: 350, width: 30, height: 66, vx: 0, vy: 0,
+            baseSpeed: 5.5, speed: 5.5, gravity: 0.6, jumpForce: -13.5, isGrounded: false, direction: 1,
+            level: 1, exp: 0, hp: 100, maxHp: 100, mp: 100, maxMp: 100,
+            baseDamage: 16, extraDamage: 0, baseAttackRange: 85, attackRange: 85, attackTimer: 0, animFrame: 0,
+            isShadowMode: false, shadowModeTimer: 0,
+            
+            getMaxShadows() { return 5 + (this.level * 2); },
+            getExpNeeded() { return this.level * 80; },
+            getDamage() { 
+                let dmg = this.baseDamage + this.extraDamage + (this.level * 5);
+                return this.isShadowMode ? dmg * 1.5 : dmg;
+            },
+            
+            update() {
+                this.animFrame += (this.vx !== 0) ? 0.22 : 0.05;
+                this.speed = this.isShadowMode ? this.baseSpeed * 1.8 : this.baseSpeed;
+                this.attackRange = this.isShadowMode ? this.baseAttackRange * 1.4 : this.baseAttackRange;
+
+                if (this.isShadowMode) {
+                    this.shadowModeTimer--;
+                    if (this.shadowModeTimer <= 0) this.isShadowMode = false;
+                }
+
+                let moveX = 0;
+                if (keys['ArrowRight'] || keys['KeyD'] || mobileInputs.right) { 
+                    moveX = this.speed; this.direction = 1; this.vx = this.speed;
+                }
+                else if (keys['ArrowLeft'] || keys['KeyA'] || mobileInputs.left) { 
+                    moveX = -this.speed; this.direction = -1; this.vx = -this.speed;
+                }
+                else { this.vx = 0; }
+
+                if (moveX !== 0) {
+                    bgOffsetFar -= moveX * 0.15;   
+                    bgOffsetMid -= moveX * 0.45;   
+                    bgOffsetClose -= moveX * 0.95; 
+
+                    monsters.forEach(m => m.x -= moveX);
+                    shadows.forEach(s => s.x -= moveX);
+                    items.forEach(it => it.x -= moveX);
+                    chests.forEach(ch => ch.x -= moveX);
+                    thrownDaggers.forEach(dg => dg.x -= moveX);
+                    particles.forEach(p => p.x -= moveX);
+                }
+
+                if ((keys['Space'] || mobileInputs.jump) && this.isGrounded) { this.vy = this.jumpForce; this.isGrounded = false; }
+                this.vy += this.gravity; this.y += this.vy;
+
+                const groundY = canvas.height - this.height - 50;
+                if (this.y >= groundY) { this.y = groundY; this.vy = 0; this.isGrounded = true; }
+
+                if (this.isAttacking) {
+                    this.attackTimer++;
+                    if (this.attackTimer > 10) { this.isAttacking = false; this.attackTimer = 0; }
+                }
+                if (globalTime % 20 === 0 && this.mp < this.maxMp) this.mp = Math.min(this.maxMp, this.mp + 5);
+
+                document.getElementById('hpFill').style.width = `${(this.hp / this.maxHp) * 100}%`;
+                document.getElementById('mpFill').style.width = `${(this.mp / this.maxMp) * 100}%`;
+                document.getElementById('expFill').style.width = `${(this.exp / this.getExpNeeded()) * 100}%`;
+                document.getElementById('txtLevel').innerText = this.level;
+                document.getElementById('txtShadows').innerText = shadows.length;
+                document.getElementById('txtMaxShadows').innerText = this.getMaxShadows();
+            },
+
+            draw() {
+                ctx.save();
+                let runCycle = Math.sin(this.animFrame);
+                let pivotX = this.x + this.width / 2; let pivotY = this.y + 20;
+                
+                ctx.translate(pivotX, pivotY);
+                if (this.direction === -1) ctx.scale(-1, 1);
+
+                ctx.shadowBlur = this.isShadowMode ? 35 : 20;
+                ctx.shadowColor = this.isShadowMode ? '#00ffff' : '#9433ff';
+
+                let jubahWiggle = (this.vx !== 0) ? (runCycle * 4) - (this.vx * 1.5) : Math.sin(globalTime * 0.08) * 3;
+                ctx.fillStyle = this.isShadowMode ? 'rgba(0,30,45,0.7)' : 'rgba(12,4,28,0.85)';
+                ctx.beginPath(); ctx.moveTo(-2, -5); ctx.quadraticCurveTo(-15 + jubahWiggle, 20, -22 + (this.vx * -2), 45); ctx.lineTo(2, 35); ctx.closePath(); ctx.fill();
+
+                ctx.fillStyle = this.isShadowMode ? '#002233' : '#07070d'; ctx.beginPath(); ctx.arc(0, -18, 9, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#00f0ff'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; ctx.fillRect(2, -20, 6, 2.5);
+
+                ctx.strokeStyle = this.isShadowMode ? '#00ffff' : '#0c0c16'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 22); ctx.stroke();
+
+                let legY = 22;
+                ctx.beginPath(); ctx.moveTo(0, legY); ctx.lineTo(-6 * runCycle - 3, legY + 12); ctx.lineTo(-10 * runCycle - 5, legY + 24); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, legY); ctx.lineTo(6 * runCycle - 3, legY + 12); ctx.lineTo(10 * runCycle - 5, legY + 24); ctx.stroke();
+
+                let handX = 10; let handY = 6;
+                if (this.isAttacking) { handX = 18 + Math.sin(this.attackTimer * 0.5) * 12; handY = -4 - Math.cos(this.attackTimer * 0.5) * 10; }
+                ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(handX, handY); ctx.stroke();
+
+                ctx.save(); ctx.translate(handX, handY);
+                if (this.isAttacking) ctx.rotate(this.attackTimer * 0.25 - 0.8); else ctx.rotate(0.3);
+                ctx.fillStyle = '#111'; ctx.fillRect(-2, 0, 4, 10);
+                let weaponGrad = ctx.createLinearGradient(0, 10, 0, 32);
+                weaponGrad.addColorStop(0, '#ffffff'); weaponGrad.addColorStop(1, this.isShadowMode ? '#00ffff' : '#7b2cbf');
+                ctx.fillStyle = weaponGrad; ctx.beginPath(); ctx.moveTo(-3, 10); ctx.lineTo(0, 34); ctx.lineTo(3, 10); ctx.closePath(); ctx.fill();
+                ctx.restore();
+
+                ctx.restore();
+
+                if (this.isAttacking) {
+                    ctx.save();
+                    let slashGrad = ctx.createRadialGradient(pivotX, this.y + this.height/2, 10, pivotX, this.y + this.height/2, this.attackRange);
+                    slashGrad.addColorStop(0, this.isShadowMode ? 'rgba(0, 255, 255, 0.9)' : 'rgba(148, 51, 255, 0.8)');
+                    slashGrad.addColorStop(1, 'transparent');
+                    ctx.strokeStyle = slashGrad; ctx.lineWidth = 7; ctx.shadowBlur = 20; ctx.shadowColor = this.isShadowMode ? '#00ffff' : '#9433ff';
+                    ctx.beginPath();
+                    if (this.direction === 1) ctx.arc(pivotX, this.y + this.height/2, this.attackRange - 5, -0.7, 0.7);
+                    else ctx.arc(pivotX, this.y + this.height/2, this.attackRange - 5, Math.PI - 0.7, Math.PI + 0.7);
+                    ctx.stroke(); ctx.restore();
+                }
+            }
+        };
+
+        monsters = []; shadows = []; particles = []; items = []; chests = []; thrownDaggers = []; activeBoss = null;
+    }
+
+    function drawParallaxBackground() {
+        let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        skyGrad.addColorStop(0, '#05030a'); skyGrad.addColorStop(0.6, '#0d071a'); skyGrad.addColorStop(1, '#180a2b');
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "rgba(22, 12, 42, 0.3)";
+        for (let i = -1; i < (canvas.width / 400) + 2; i++) {
+            let startX = (i * 400) + (bgOffsetFar % 400);
+            ctx.beginPath(); ctx.moveTo(startX, canvas.height - 50);
+            ctx.lineTo(startX + 100, 150); ctx.lineTo(startX + 250, 100); ctx.lineTo(startX + 400, canvas.height - 50);
+            ctx.closePath(); ctx.fill();
+        }
+    }
+
+    function castDaggerThrow() {
+        if (player.mp < 25) { showNotification("❌ MP tidak cukup!"); return; }
+        player.mp -= 25;
+        thrownDaggers.push({
+            x: player.x + player.width/2, y: player.y + player.height/2 - 5,
+            vx: player.direction * 14, width: 30, height: 10,
+            damage: player.getDamage() * 1.3, color: player.isShadowMode ? '#00ffff' : '#b84dff'
+        });
+    }
+
+    function castShadowMode() {
+        if (player.mp < 40) { showNotification("❌ MP tidak cukup!"); return; }
+        if (player.isShadowMode) return;
+        player.mp -= 40; player.isShadowMode = true; player.shadowModeTimer = 300;
+        showNotification("⚡ GODSPEED MODE AKTIF!");
+    }
+
+    function addPlayerExp(amount) {
+        player.exp += amount;
+        if (player.exp >= player.getExpNeeded()) {
+            player.exp -= player.getExpNeeded();
+            player.level++;
+            player.maxHp += 25; player.maxMp += 15;
+            player.hp = player.maxHp; player.mp = player.maxMp;
+            player.baseDamage += 5;
+            showNotification(`🎉 LEVEL UP! Sekarang Level ${player.level}`);
+        }
+    }
+
+    class Monster {
+        constructor() {
+            let roll = Math.random(); 
+            let template = MONSTER_TYPES.GOBLIN;
+            if (roll > 0.4 && roll <= 0.75) template = MONSTER_TYPES.ORC; 
+            else if (roll > 0.75) template = MONSTER_TYPES.GOLEM;
+
+            this.type = template.type; 
+            this.width = template.width; 
+            this.height = template.height;
+            this.speed = template.speed; 
+            this.color = template.color;
+            
+            let tierRoll = Math.random();
+            if (tierRoll > 0.85) {
+                this.tier = "MUTANT";
+                this.width *= 1.6; this.height *= 1.6;
+                this.hp = (template.hp + (player.level * 20)) * 4.5;
+                this.speed *= 1.2;
+                this.color = "#4d0099"; 
+            } else if (tierRoll > 0.60) {
+                this.tier = "ELITE";
+                this.width *= 1.3; this.height *= 1.3;
+                this.hp = (template.hp + (player.level * 15)) * 2.5;
+                this.speed *= 0.9;
+                this.color = "#6b1d1d";
+            } else {
+                this.tier = "NORMAL";
+                this.hp = template.hp + (player.level * 10);
+            }
+
+            this.x = player.x + (Math.random() > 0.5 ? 600 : -600);
+            this.y = canvas.height - this.height - 50;
+            this.maxHp = this.hp; 
+            this.isDead = false; 
+            this.deathTime = 0; 
+            this.canArise = false;
+            this.isBoss = false;
+        }
+
+        update() {
+            if (!this.isDead) {
+                let targetX = player.x;
+                if (shadows.length > 0) {
+                    let closest = shadows[0]; let minDist = Math.abs(this.x - closest.x);
+                    shadows.forEach(s => { let d = Math.abs(this.x - s.x); if (d < minDist) { minDist = d; closest = s; } });
+                    if (minDist < 300) targetX = closest.x;
+                }
+                if (this.x < targetX) this.x += this.speed; else this.x -= this.speed;
+
+                if (Math.abs(this.x - player.x) < this.width/2 + 20 && Math.abs(this.y - player.y) < 60 && globalTime % 30 === 0) {
+                    let dmg = 5;
+                    if (this.tier === "ELITE") dmg = 12;
+                    if (this.tier === "MUTANT") dmg = 24;
+                    player.hp = Math.max(0, player.hp - dmg);
+                }
+            } else {
+                this.deathTime++; this.canArise = this.deathTime < 240;
+            }
+        }
+
+        draw() {
+            ctx.save();
+            if (!this.isDead) {
+                if (this.tier === "ELITE") { ctx.shadowBlur = 12; ctx.shadowColor = '#ff3333'; }
+                if (this.tier === "MUTANT") { ctx.shadowBlur = 22; ctx.shadowColor = '#cc00ff'; }
+                
+                drawRoundRect(this.x, this.y, this.width, this.height, 6, this.color);
+
+                let barW = this.width * 1.2;
+                let barX = this.x + (this.width - barW)/2;
+                let barY = this.y - 22;
+
+                ctx.shadowBlur = 0;
+                ctx.font = "bold 10px sans-serif";
+                ctx.fillStyle = this.tier === "MUTANT" ? "#ff00ff" : this.tier === "ELITE" ? "#ff4444" : "#aaaaaa";
+                ctx.textAlign = "center";
+                ctx.fillText(this.tier, this.x + this.width/2, barY - 4);
+
+                ctx.fillStyle = "rgba(10,10,15,0.8)";
+                ctx.fillRect(barX, barY, barW, 5);
+                ctx.fillStyle = this.tier === "MUTANT" ? "#9433ff" : "#ff2a2a";
+                ctx.fillRect(barX, barY, (this.hp / this.maxHp) * barW, 5);
+
+            } else if (this.canArise) {
+                ctx.globalAlpha = 0.5; drawRoundRect(this.x, this.y + this.height - 25, this.width, 25, 4, '#1b0a2e');
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+                ctx.fillText("ARISE RECON", this.x + this.width/2, this.y + this.height - 10);
+            }
+            ctx.restore();
+        }
+    }
+
+    function spawnBoss(level) {
+        let hp = 400 + (level * 150);
+        let boss = new Monster();
+        boss.tier = "BOSS"; boss.isBoss = true;
+        boss.width = 90; boss.height = 120;
+        boss.x = player.x + 600; boss.y = canvas.height - boss.height - 50;
+        boss.hp = hp; boss.maxHp = hp; boss.color = "#120224"; boss.speed = 1.1;
+        boss.bossName = `BOSS LAYER ${level}: DEFILED CHIEFTAIN`;
+
+        monsters.push(boss); activeBoss = boss;
+        document.getElementById('bossHud').style.display = 'flex';
+        document.getElementById('bossName').innerText = boss.bossName;
+    }
+
+    function ariseMechanic() {
+        for (let i = monsters.length - 1; i >= 0; i--) {
+            let m = monsters[i];
+            if (m.isDead && m.canArise && Math.abs(player.x - m.x) < 110) {
+                if (shadows.length >= player.getMaxShadows()) { showNotification("❌ Kuota Penuh!"); return; }
+                
+                let cost = m.isBoss ? 60 : m.tier === "MUTANT" ? 45 : 25;
+                if (player.mp < cost) return;
+                player.mp -= cost;
+
+                let shadowName = "SHADOW KNIGHT";
+                let sColor = "#b84dff"; 
+                let sType = "normal";
+
+                if (m.isBoss) {
+                    if (Math.random() > 0.5) { shadowName = "IGRIS"; sColor = "#ff0055"; sType = "igris"; } 
+                    else { shadowName = "BERU"; sColor = "#e0b0ff"; sType = "beru"; }
+                } else if (m.tier === "MUTANT" && Math.random() > 0.4) {
+                    shadowName = "BERU"; sColor = "#e0b0ff"; sType = "beru";
+                } else if (m.tier === "ELITE") {
+                    shadowName = "IGRIS"; sColor = "#ff0055"; sType = "igris";
+                }
+
+                shadows.push({
+                    x: m.x, y: canvas.height - 110, width: 40, height: 65,
+                    tier: m.tier, isBoss: m.isBoss, name: shadowName, sType: sType, color: sColor,
+                    speed: 2.8, hp: m.maxHp * 1.5, maxHp: m.maxHp * 1.5, direction: 1,
+                    skillCooldown: 0, animFrame: Math.random() * 10
+                });
+
+                if (m.isBoss) { activeBoss = null; document.getElementById('bossHud').style.display = 'none'; }
+                monsters.splice(i, 1);
+                showNotification(`🔮 ARISE! ${shadowName} Bangkit Menjadi Pasukanmu!`);
+                return;
+            }
+        }
+    }
+
+    function updateShadowSoldiers() {
+        shadows.forEach((s, idx) => {
+            let target = null; let minDist = 500;
+            monsters.forEach(m => { if (!m.isDead) { let d = Math.abs(s.x - m.x); if (d < minDist) { minDist = d; target = m; } } });
+
+            if (s.skillCooldown > 0) s.skillCooldown--;
+            s.animFrame += 0.2; // Animasi berjalan stickman
+
+            if (target) {
+                s.direction = s.x < target.x ? 1 : -1;
+                if (s.x < target.x) s.x += s.speed; else s.x -= s.speed;
+                
+                if (minDist < 60 && globalTime % 25 === 0) {
+                    let baseDmg = s.sType !== "normal" ? 45 : 15;
+                    
+                    if (s.sType === "igris" && s.skillCooldown <= 0) {
+                        s.skillCooldown = 90; baseDmg *= 3.5; 
+                        for (let k=0; k<15; k++) particles.push({ x: target.x, y: target.y + 20, vx: (Math.random()-0.5)*14, vy: (Math.random()-0.5)*4, color: '#ff0033', size: 6, alpha: 1 });
+                    } 
+                    else if (s.sType === "beru" && s.skillCooldown <= 0) {
+                        s.skillCooldown = 75; baseDmg *= 4.0;
+                        s.x = target.x - (s.direction * 10);
+                        for (let k=0; k<20; k++) particles.push({ x: target.x, y: target.y, vx: (Math.random()-0.5)*10, vy: (Math.random()-0.5)*10, color: '#e0b0ff', size: 5, alpha: 1 });
+                    }
+
+                    target.hp -= (baseDmg + player.level * 3);
+                    if (target.hp <= 0) mKilled(target);
+                }
+            } else {
+                let barisX = player.x - (player.direction * (idx + 1) * 50); s.direction = player.direction;
+                if (Math.abs(s.x - barisX) > 15) { if (s.x < barisX) s.x += s.speed; else s.x -= s.speed; }
+            }
+        });
+    }
+
+    function mKilled(m) {
+        m.isDead = true;
+        let expGained = 15;
+        if (m.tier === "ELITE") expGained = 35;
+        if (m.tier === "MUTANT") expGained = 80;
+        if (m.isBoss) { 
+            expGained = 250;
+            document.getElementById('bossHpFill').style.width = '0%'; 
+            chests.push({ x: m.x, y: canvas.height - 95, width: 65, height: 45, hp: 3 }); 
+        }
+        addPlayerExp(expGained);
+
+        if (Math.random() > 0.4 || m.tier !== "NORMAL") {
+            let isHp = Math.random() > 0.5;
+            items.push({ x: m.x + m.width/2, y: canvas.height - 72, width: 14, height: 18, type: isHp ? 'HP' : 'MP', color: isHp ? '#ff2a2a' : '#00bfff' });
+        }
+    }
+
+    function updateThrownDaggers() {
+        for (let i = thrownDaggers.length - 1; i >= 0; i--) {
+            let dg = thrownDaggers[i]; dg.x += dg.vx;
+            if (dg.x < -100 || dg.x > canvas.width + 100) { thrownDaggers.splice(i, 1); continue; }
+
+            ctx.save(); ctx.translate(dg.x, dg.y);
+            ctx.fillStyle = dg.color; ctx.fillRect(-10, -2, 20, 4);
+            ctx.restore();
+
+            for (let m of monsters) {
+                if (!m.isDead && dg.x > m.x && dg.x < m.x + m.width && dg.y > m.y && dg.y < m.y + m.height) {
+                    m.hp -= dg.damage;
+                    if (m.hp <= 0) mKilled(m);
+                    thrownDaggers.splice(i, 1); break;
+                }
+            }
+        }
+    }
+
+    function performAttack() {
+        if (player.isAttacking) return; player.isAttacking = true;
+        
+        chests.forEach((ch, idx) => {
+            if (Math.abs(player.x + player.width/2 - (ch.x + ch.width/2)) < player.attackRange + 10) {
+                ch.hp--;
+                if (ch.hp <= 0) {
+                    let loot = LOOT_POOL[Math.floor(Math.random() * LOOT_POOL.length)];
+                    items.push({ x: ch.x, y: canvas.height - 75, width: 18, height: 18, type: "EQUIPMENT", lootInfo: loot, color: loot.color });
+                    chests.splice(idx, 1);
+                }
+            }
+        });
+
+        monsters.forEach(m => {
+            if (!m.isDead) {
+                let hitBoxY = Math.abs(player.y - m.y) < 85;
+                let hitBoxX = player.direction === 1 ? (m.x > player.x && m.x < player.x + player.attackRange) : (m.x + m.width > player.x - player.attackRange && m.x < player.x);
+                if (hitBoxY && hitBoxX) {
+                    m.hp -= player.getDamage();
+                    if (m.hp <= 0) mKilled(m);
+                }
+            }
+        });
+    }
+
+    function updateAndDrawChests() { chests.forEach(ch => { ctx.fillStyle = "#d4af37"; ctx.fillRect(ch.x, ch.y, ch.width, ch.height); }); }
+
+    function updateAndDrawPotions() {
+        for (let i = items.length - 1; i >= 0; i--) {
+            let it = items[i]; ctx.fillStyle = it.color; ctx.fillRect(it.x, it.y, it.width, it.height);
+            if (Math.abs(player.x - it.x) < 40) {
+                if (it.type === 'HP') player.hp = Math.min(player.maxHp, player.hp + 30);
+                if (it.type === 'MP') player.mp = Math.min(player.maxMp, player.mp + 30);
+                if (it.type === 'EQUIPMENT') {
+                    let data = it.lootInfo;
+                    if (data.buff === "damage") player.extraDamage += data.val;
+                    if (data.buff === "maxHp") { player.maxHp += data.val; player.hp = player.maxHp; }
+                    showNotification(`Equipped: ${data.name}!`);
+                }
+                items.splice(i, 1);
+            }
+        }
+    }
+
+    function drawRoundRect(x, y, w, h, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+
+    // DETAILED STICKMAN RENDER ENGINE
+    function drawStickmanShadow(s) {
+        ctx.save();
+        ctx.translate(s.x + s.width/2, s.y + 20);
+        if (s.direction === -1) ctx.scale(-1, 1);
+
+        ctx.shadowBlur = 15; ctx.shadowColor = s.color;
+        ctx.strokeStyle = '#0e0b16'; ctx.lineWidth = 4.5;
+
+        let cyc = Math.sin(s.animFrame);
+        let coCyc = Math.cos(s.animFrame);
+
+        // JUBAH KHUSUS IGRIS STICKMAN
+        if (s.sType === "igris") {
+            ctx.fillStyle = "#ff0044";
+            ctx.beginPath(); ctx.moveTo(-2, 0);
+            ctx.quadraticCurveTo(-15 + (cyc*3), 15, -20, 42);
+            ctx.lineTo(2, 38); ctx.closePath(); ctx.fill();
+        }
+
+        // CAKAR / ANTENA KHUSUS BERU STICKMAN
+        if (s.sType === "beru") {
+            ctx.strokeStyle = s.color; ctx.lineWidth = 2.5;
+            // Antena Kepala
+            ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(5, -26, 12, -28); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(-2, -24, -6, -28); ctx.stroke();
+            // Sayap Energi Ungu di Punggung
+            ctx.fillStyle = "rgba(224, 176, 255, 0.3)";
+            ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(-24, -10); ctx.lineTo(-12, 12); ctx.closePath(); ctx.fill();
+        }
+
+        // TULANG BADAN (Stickman Core)
+        ctx.strokeStyle = "#100c1e"; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 18); ctx.stroke();
+
+        // KEPALA BULAT GLOWING
+        ctx.fillStyle = "#030206"; ctx.beginPath(); ctx.arc(0, -16, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.stroke();
+        
+        // MATA MATRIKS SHADOW
+        ctx.fillStyle = s.sType === "igris" ? "#ff0000" : "#ffffff";
+        ctx.fillRect(2, -18, 3, 2);
+
+        // KAKI STICKMAN BERJALAN
+        ctx.strokeStyle = s.color; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-5 * cyc - 2, 28); ctx.lineTo(-8 * cyc - 4, 45); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(5 * cyc - 2, 28); ctx.lineTo(8 * cyc - 4, 45); ctx.stroke();
+
+        // TANGAN DAN SENJATA STICKMAN
+        let hX = 12, hY = 4;
+        ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(hX, hY); ctx.stroke();
+
+        // Senjata Utama Pasukan
+        ctx.save(); ctx.translate(hX, hY); ctx.rotate(0.2);
+        if (s.sType === "igris") {
+            ctx.fillStyle = "#ff0033"; ctx.fillRect(-1.5, 0, 3, 32); // Greatsword Merah Igris
+        } else if (s.sType === "beru") {
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(8, 12, 14, 22); ctx.stroke(); // Cakar Beru
+        } else {
+            ctx.fillStyle = "#b84dff"; ctx.fillRect(-1, 0, 2, 20); // Tombak/Pedang biasa
+        }
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function animate() {
+        globalTime++; ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawParallaxBackground();
+        drawRoundRect(0, canvas.height - 50, canvas.width, 50, 0, '#0c0c12');
+
+        if (!activeBoss) {
+            spawnTimer++;
+            if (spawnTimer > 90 && monsters.length < 4) { monsters.push(new Monster()); spawnTimer = 0; }
+            if (globalTime % 1200 === 0) { spawnBoss(player.level); }
+        } else {
+            document.getElementById('bossHud').style.width = `${Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100)}%`;
+        }
+
+        let buttonAriseElement = document.getElementById('btnArise');
+        let canAriseNearby = monsters.some(m => m.isDead && m.canArise && Math.abs(player.x - m.x) < 110);
+        if (canAriseNearby && shadows.length < player.getMaxShadows()) buttonAriseElement.classList.add('active-flash');
+        else buttonAriseElement.classList.remove('active-flash');
+
+        player.update(); player.draw();
+        updateThrownDaggers();
+
+        for (let i = monsters.length - 1; i >= 0; i--) { 
+            monsters[i].update(); monsters[i].draw(); 
+            if (monsters[i].isDead && !monsters[i].canArise && monsters[i].deathTime >= 240) monsters.splice(i, 1); 
+        }
+
+        updateShadowSoldiers(); 
+        shadows.forEach(s => {
+            // Gambar Text Identitas di atas kepala stickman
+            ctx.save(); ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(s.name, s.x + s.width/2, s.y - 12); ctx.restore();
+
+            // Panggil fungsi render kustom stickman bayangan
+            drawStickmanShadow(s);
+        });
+
+        updateAndDrawChests(); updateAndDrawPotions();
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.02;
+            ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); drawRoundRect(p.x, p.y, p.size||4, p.size||4, 1, p.color); ctx.restore();
+            if (p.alpha <= 0) particles.splice(i, 1);
+        }
+
+        if (player.hp <= 0) { alert("Monarch Tumbang! Mengulang..."); initGame(); }
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('keydown', (e) => { 
+        keys[e.code] = true; 
+        if (e.code === 'KeyE') ariseMechanic(); 
+        if (e.code === 'KeyJ') performAttack(); 
+        if (e.code === 'KeyK') castDaggerThrow();
+        if (e.code === 'KeyL') castShadowMode();
+    });
+    window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+    const mobileInputs = { left: false, right: false, jump: false };
+    document.getElementById('btnLeft').addEventListener('touchstart', (e) => { e.preventDefault(); mobileInputs.left = true; });
+    document.getElementById('btnLeft').addEventListener('touchend', () => mobileInputs.left = false);
+    document.getElementById('btnRight').addEventListener('touchstart', (e) => { e.preventDefault(); mobileInputs.right = true; });
+    document.getElementById('btnRight').addEventListener('touchend', () => mobileInputs.right = false);
+    document.getElementById('btnJump').addEventListener('touchstart', (e) => { e.preventDefault(); mobileInputs.jump = true; });
+    document.getElementById('btnJump').addEventListener('touchend', () => mobileInputs.jump = false);
+    document.getElementById('btnAttack').addEventListener('touchstart', (e) => { e.preventDefault(); performAttack(); });
+    document.getElementById('btnArise').addEventListener('touchstart', (e) => { e.preventDefault(); ariseMechanic(); });
+    document.getElementById('btnSkl1').addEventListener('touchstart', (e) => { e.preventDefault(); castDaggerThrow(); });
+    document.getElementById('btnSkl2').addEventListener('touchstart', (e) => { e.preventDefault(); castShadowMode(); });
+
+    initGame(); animate();
+</script>
+</body>
+</html>
